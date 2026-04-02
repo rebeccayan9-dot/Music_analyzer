@@ -1,0 +1,1472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EDM Section Analyzer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --drop:      #FF3355;
+  --buildup:   #FF9500;
+  --breakdown: #B44FFF;
+  --calm:      #00D4FF;
+  --bg:        #06060A;
+  --surface:   #0D0D14;
+  --surface2:  #12121C;
+  --border:    #1C1C2E;
+  --border2:   #252538;
+  --text:      #E0E0F0;
+  --muted:     #555570;
+  --muted2:    #888899;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  background: var(--bg);
+  font-family: 'DM Mono', monospace;
+  color: var(--text);
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* ── HEADER ── */
+header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 28px;
+  height: 52px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.logo {
+  font-family: 'Syne', sans-serif;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.logo span { color: var(--drop); }
+
+.badge {
+  font-size: 10px;
+  color: var(--muted2);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  border: 1px solid var(--border2);
+  padding: 2px 8px;
+  border-radius: 20px;
+}
+
+/* ── MAIN ── */
+main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 48px 24px 60px;
+  gap: 40px;
+}
+
+/* ── UPLOAD ZONE ── */
+.upload-zone {
+  width: 100%;
+  max-width: 680px;
+  border: 2px dashed var(--border2);
+  border-radius: 16px;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 56px 32px;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+  position: relative;
+}
+
+.upload-zone:hover,
+.upload-zone.dragover {
+  border-color: var(--drop);
+  background: #0f0f18;
+}
+
+.upload-zone input[type="file"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+}
+
+.upload-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: #1a1a2a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border2);
+}
+
+.upload-icon svg {
+  width: 24px;
+  height: 24px;
+  stroke: var(--muted2);
+}
+
+.upload-label {
+  font-size: 14px;
+  color: var(--text);
+  text-align: center;
+  line-height: 1.6;
+}
+
+.upload-label strong { color: var(--drop); }
+
+.upload-hint {
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.05em;
+}
+
+/* ── PROGRESS ── */
+.progress-wrap {
+  width: 100%;
+  max-width: 680px;
+  display: none;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.progress-wrap.visible { display: flex; }
+
+.progress-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+}
+
+.progress-status { color: var(--muted2); }
+.progress-pct { color: var(--text); }
+
+.progress-bar-track {
+  height: 3px;
+  background: var(--border2);
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.progress-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--buildup), var(--drop));
+  border-radius: 99px;
+  transition: width 0.3s ease;
+  width: 0%;
+}
+
+/* ── RESULTS ── */
+.results {
+  width: 100%;
+  max-width: 860px;
+  display: none;
+  flex-direction: column;
+  gap: 28px;
+}
+.results.visible { display: flex; }
+
+/* Song info bar */
+.song-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 20px;
+}
+
+.song-icon {
+  width: 36px;
+  height: 36px;
+  background: #1a1a2a;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.song-icon svg { width: 18px; height: 18px; stroke: var(--drop); }
+
+.song-info { flex: 1; min-width: 0; }
+.song-name {
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.song-meta { font-size: 11px; color: var(--muted2); margin-top: 2px; }
+
+.analyze-again-btn {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  color: var(--muted2);
+  background: transparent;
+  border: 1px solid var(--border2);
+  border-radius: 6px;
+  padding: 6px 14px;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
+  white-space: nowrap;
+}
+.analyze-again-btn:hover { color: var(--text); border-color: var(--muted); }
+
+/* ── WAVEFORM TIMELINE ── */
+.timeline-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.timeline-header {
+  padding: 10px 16px 10px 20px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.waveform-container {
+  position: relative;
+  height: 140px;
+  background: var(--surface2);
+  cursor: pointer;
+}
+.waveform-container.grabbable { cursor: grab; }
+.waveform-container.grabbing  { cursor: grabbing; }
+
+.waveform-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.segment-overlay {
+  position: absolute;
+  inset: 0;
+}
+
+.seg-block {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  opacity: 0.22;
+  transition: opacity 0.12s, box-shadow 0.12s;
+}
+
+.seg-block:hover {
+  opacity: 0.55;
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+
+/* Hover tooltip */
+#waveTooltip {
+  position: fixed;
+  pointer-events: none;
+  background: #1a1a2e;
+  border: 1px solid var(--border2);
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 11px;
+  line-height: 1.5;
+  display: none;
+  z-index: 999;
+  white-space: nowrap;
+}
+#waveTooltip .tt-label { font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; }
+#waveTooltip .tt-time  { color: var(--muted2); font-size: 10px; }
+
+.playhead {
+  position: absolute;
+  top: 0;
+  width: 2px;
+  height: 100%;
+  background: rgba(255,255,255,0.7);
+  pointer-events: none;
+  display: none;
+}
+
+/* Segment label strip */
+.label-strip {
+  height: 24px;
+  position: relative;
+  border-top: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.label-strip canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Time ruler */
+.time-ruler {
+  height: 22px;
+  position: relative;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.time-mark {
+  position: absolute;
+  top: 4px;
+  font-size: 9px;
+  color: var(--muted);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+/* ── TIMELINE BODY (cursor host) ── */
+.timeline-body {
+  position: relative;
+}
+
+.timeline-cursor-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgba(255,255,255,0.45);
+  pointer-events: none;
+  display: none;
+  z-index: 20;
+}
+
+.cursor-time-label {
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #1a1a2e;
+  border: 1px solid var(--border2);
+  border-radius: 4px;
+  padding: 2px 7px;
+  font-size: 9px;
+  color: var(--text);
+  white-space: nowrap;
+  letter-spacing: 0.04em;
+}
+
+/* ── ZOOM CONTROLS ── */
+.zoom-controls {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.zoom-btn {
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--border2);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text);
+  font-family: 'DM Mono', monospace;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.1s, border-color 0.1s;
+  flex-shrink: 0;
+}
+.zoom-btn:hover { background: var(--surface2); border-color: var(--muted); }
+.zoom-btn:disabled { opacity: 0.3; cursor: default; }
+
+.zoom-level-display {
+  font-size: 10px;
+  color: var(--muted2);
+  min-width: 26px;
+  text-align: center;
+  letter-spacing: 0.04em;
+}
+
+.zoom-fit-btn {
+  font-family: 'DM Mono', monospace;
+  font-size: 9px;
+  color: var(--muted2);
+  background: transparent;
+  border: 1px solid var(--border2);
+  border-radius: 4px;
+  padding: 3px 7px;
+  cursor: pointer;
+  letter-spacing: 0.05em;
+  transition: background 0.1s, color 0.1s;
+}
+.zoom-fit-btn:hover { background: var(--surface2); color: var(--text); }
+
+/* Audio player */
+.audio-player-wrap {
+  padding: 10px 20px 14px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.play-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--drop);
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: opacity 0.15s;
+}
+.play-btn:hover { opacity: 0.85; }
+.play-btn svg { width: 14px; height: 14px; fill: white; stroke: none; }
+
+.time-display {
+  font-size: 11px;
+  color: var(--muted2);
+  min-width: 80px;
+  flex-shrink: 0;
+}
+
+audio { display: none; }
+
+/* ── SEGMENT LIST ── */
+.segments-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.segments-header {
+  padding: 14px 20px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.count-badge {
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  padding: 2px 10px;
+  font-size: 10px;
+  color: var(--muted2);
+}
+
+.segment-row {
+  display: grid;
+  grid-template-columns: 28px 110px 1fr 120px 60px;
+  align-items: center;
+  gap: 0;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--border);
+  transition: background 0.1s;
+  cursor: default;
+}
+
+.segment-row:last-child { border-bottom: none; }
+.segment-row:hover { background: var(--surface2); }
+
+.seg-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.seg-timestamps { font-size: 11px; color: var(--muted2); }
+.seg-label {
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.seg-duration {
+  font-size: 11px;
+  color: var(--muted);
+  text-align: right;
+}
+
+/* ── DJ STATS PANEL ── */
+.dj-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.stat-label {
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+}
+
+.stat-value {
+  font-family: 'Syne', sans-serif;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--text);
+}
+
+.stat-value.bpm-val  { color: var(--drop); }
+.stat-value.key-val  { color: var(--buildup); font-size: 18px; margin-top: 2px; }
+.stat-value.cam-val  { color: var(--calm); }
+
+.stat-sub {
+  font-size: 10px;
+  color: var(--muted2);
+  margin-top: 1px;
+}
+
+/* ── MIX POINTS PANEL ── */
+.mix-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.mix-panel-header {
+  padding: 12px 20px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  gap: 20px;
+}
+
+.mix-col-title { flex: 1; }
+.mix-col-title.out { color: var(--breakdown); }
+.mix-col-title.in  { color: var(--buildup); }
+
+.mix-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.mix-col { padding: 10px 0; }
+.mix-col:first-child { border-right: 1px solid var(--border); }
+
+.mix-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 20px;
+  cursor: pointer;
+  transition: background 0.1s;
+}
+.mix-item:hover { background: var(--surface2); }
+
+.mix-arrow {
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.mix-time {
+  font-family: 'Syne', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.mix-reason {
+  font-size: 10px;
+  color: var(--muted2);
+  margin-top: 1px;
+}
+
+/* Mix point markers on timeline */
+.mix-marker {
+  position: absolute;
+  top: 0;
+  width: 2px;
+  height: 100%;
+  pointer-events: none;
+  z-index: 10;
+}
+.mix-marker::after {
+  content: attr(data-label);
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  font-size: 8px;
+  font-family: 'DM Mono', monospace;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  opacity: 0.9;
+}
+
+/* Energy bar in segment rows */
+.seg-energy-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.seg-energy-bar {
+  height: 3px;
+  border-radius: 99px;
+  min-width: 4px;
+  opacity: 0.7;
+}
+.seg-energy-pct {
+  font-size: 10px;
+  color: var(--muted);
+  width: 28px;
+  text-align: right;
+}
+
+/* ── LEGEND ── */
+.legend {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--muted2);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+/* ── ERROR ── */
+.error-box {
+  width: 100%;
+  max-width: 680px;
+  background: #1a0a0d;
+  border: 1px solid #4a1525;
+  border-radius: 10px;
+  padding: 16px 20px;
+  font-size: 12px;
+  color: #ff8899;
+  display: none;
+}
+.error-box.visible { display: block; }
+
+/* ── FOOTER ── */
+footer {
+  text-align: center;
+  padding: 20px;
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 0.06em;
+  border-top: 1px solid var(--border);
+  text-transform: uppercase;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">EDM<span>.</span>Analyzer</div>
+  <div class="badge">CNN + BiLSTM</div>
+</header>
+
+<main>
+
+  <!-- Upload -->
+  <div class="upload-zone" id="uploadZone">
+    <input type="file" id="fileInput" accept="audio/*,.mp3,.wav,.flac,.m4a,.ogg">
+    <div class="upload-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 19V6l12-3v13M9 19c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2 2 .9 2 2zm12-3c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2 2 .9 2 2z"/>
+      </svg>
+    </div>
+    <div class="upload-label">
+      <strong>Drop an audio file here</strong><br>
+      or click to browse
+    </div>
+    <div class="upload-hint">MP3 · WAV · FLAC · M4A · OGG</div>
+  </div>
+
+  <!-- Progress -->
+  <div class="progress-wrap" id="progressWrap">
+    <div class="progress-header">
+      <span class="progress-status" id="progressStatus">Extracting features...</span>
+      <span class="progress-pct" id="progressPct">0%</span>
+    </div>
+    <div class="progress-bar-track">
+      <div class="progress-bar-fill" id="progressFill"></div>
+    </div>
+  </div>
+
+  <!-- Error -->
+  <div class="error-box" id="errorBox"></div>
+
+  <!-- Results -->
+  <div class="results" id="results">
+
+    <!-- Song bar -->
+    <div class="song-bar">
+      <div class="song-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 19V6l12-3v13M9 19c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2 2 .9 2 2zm12-3c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2 2 .9 2 2z"/>
+        </svg>
+      </div>
+      <div class="song-info">
+        <div class="song-name" id="songName">—</div>
+        <div class="song-meta" id="songMeta">—</div>
+      </div>
+      <button class="analyze-again-btn" id="analyzeAgainBtn">Analyze another</button>
+    </div>
+
+    <!-- DJ Stats -->
+    <div class="dj-stats" id="djStats">
+      <div class="stat-card">
+        <div class="stat-label">BPM</div>
+        <div class="stat-value bpm-val" id="statBpm">—</div>
+        <div class="stat-sub">Beats per minute</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Key</div>
+        <div class="stat-value key-val" id="statKey">—</div>
+        <div class="stat-sub" id="statKeyConf">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Camelot</div>
+        <div class="stat-value cam-val" id="statCamelot">—</div>
+        <div class="stat-sub">Harmonic wheel</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Duration</div>
+        <div class="stat-value" id="statDuration" style="font-size:22px;margin-top:4px">—</div>
+        <div class="stat-sub" id="statSegCount">—</div>
+      </div>
+    </div>
+
+    <!-- Timeline -->
+    <div class="timeline-section">
+      <div class="timeline-header">
+        <span>Timeline</span>
+        <div class="zoom-controls">
+          <button class="zoom-btn" id="zoomOut" title="Zoom out">−</button>
+          <span class="zoom-level-display" id="zoomLevelDisplay">1×</span>
+          <button class="zoom-btn" id="zoomIn" title="Zoom in">+</button>
+          <button class="zoom-fit-btn" id="zoomFit">fit</button>
+        </div>
+      </div>
+      <div class="timeline-body" id="timelineBody">
+        <div class="timeline-cursor-line" id="timelineCursor">
+          <div class="cursor-time-label" id="cursorTimeLabel"></div>
+        </div>
+        <div class="waveform-container" id="waveformContainer">
+          <canvas class="waveform-canvas" id="waveformCanvas"></canvas>
+          <div class="segment-overlay" id="segmentOverlay"></div>
+          <div class="playhead" id="playhead"></div>
+        </div>
+        <div class="label-strip" id="labelStrip"><canvas id="labelCanvas"></canvas></div>
+        <div class="time-ruler" id="timeRuler"></div>
+      </div>
+      <div class="audio-player-wrap">
+        <button class="play-btn" id="playBtn">
+          <svg id="playIcon" viewBox="0 0 24 24"><polygon points="5,3 19,12 5,21"/></svg>
+        </button>
+        <div class="time-display" id="timeDisplay">0:00 / 0:00</div>
+        <audio id="audioEl"></audio>
+      </div>
+    </div>
+
+    <!-- Mix Points -->
+    <div class="mix-panel" id="mixPanel">
+      <div class="mix-panel-header">
+        <span class="mix-col-title out">Mix Out — best exit points</span>
+        <span class="mix-col-title in">Mix In — best entry points</span>
+      </div>
+      <div class="mix-cols">
+        <div class="mix-col" id="mixOutCol"></div>
+        <div class="mix-col" id="mixInCol"></div>
+      </div>
+    </div>
+
+    <!-- Segment list -->
+    <div class="segments-section">
+      <div class="segments-header">
+        Segments
+        <span class="count-badge" id="segCountBadge">0</span>
+      </div>
+      <div id="segmentList"></div>
+    </div>
+
+    <!-- Legend -->
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:var(--drop)"></div>Drop</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--buildup)"></div>Buildup</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--breakdown)"></div>Breakdown</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--calm)"></div>Calm</div>
+    </div>
+
+  </div>
+
+</main>
+
+<div id="waveTooltip"><div class="tt-label" id="ttLabel"></div><div class="tt-time" id="ttTime"></div></div>
+<footer>TECHIN 513 · EDM Section Labeling · CNN + BiLSTM</footer>
+
+<script>
+// ── Color map ──────────────────────────────────────────────────────────────
+const COLORS = {
+  drop:      '#FF3355',
+  buildup:   '#FF9500',
+  breakdown: '#B44FFF',
+  calm:      '#00D4FF',
+};
+
+// ── State ──────────────────────────────────────────────────────────────────
+let currentData    = null;
+let audioObjectURL = null;
+let zoom    = 1;      // zoom multiplier (1 = full view)
+let zoomOff = 0;      // left-edge fraction [0, 1 - 1/zoom]
+const ZOOM_LEVELS = [1, 2, 4, 8, 16];
+let isDragging = false, dragStartX = 0, dragStartOff = 0;
+
+// ── Elements ──────────────────────────────────────────────────────────────
+const uploadZone    = document.getElementById('uploadZone');
+const fileInput     = document.getElementById('fileInput');
+const progressWrap  = document.getElementById('progressWrap');
+const progressFill  = document.getElementById('progressFill');
+const progressStatus = document.getElementById('progressStatus');
+const progressPct   = document.getElementById('progressPct');
+const errorBox      = document.getElementById('errorBox');
+const results       = document.getElementById('results');
+const songName      = document.getElementById('songName');
+const songMeta      = document.getElementById('songMeta');
+const segCountBadge = document.getElementById('segCountBadge');
+const segmentList   = document.getElementById('segmentList');
+const analyzeAgainBtn = document.getElementById('analyzeAgainBtn');
+const waveformCanvas    = document.getElementById('waveformCanvas');
+const segmentOverlay    = document.getElementById('segmentOverlay');
+const playhead          = document.getElementById('playhead');
+const labelStrip        = document.getElementById('labelStrip');
+const timeRuler         = document.getElementById('timeRuler');
+const playBtn           = document.getElementById('playBtn');
+const playIcon          = document.getElementById('playIcon');
+const timeDisplay       = document.getElementById('timeDisplay');
+const audioEl           = document.getElementById('audioEl');
+const waveformContainer = document.getElementById('waveformContainer');
+const timelineBody      = document.getElementById('timelineBody');
+const timelineCursor    = document.getElementById('timelineCursor');
+const cursorTimeLabel   = document.getElementById('cursorTimeLabel');
+const zoomLevelDisplay  = document.getElementById('zoomLevelDisplay');
+
+// ── Drag & drop ────────────────────────────────────────────────────────────
+uploadZone.addEventListener('dragover', e => {
+  e.preventDefault();
+  uploadZone.classList.add('dragover');
+});
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+uploadZone.addEventListener('drop', e => {
+  e.preventDefault();
+  uploadZone.classList.remove('dragover');
+  const file = e.dataTransfer?.files?.[0];
+  if (file) handleFile(file);
+});
+fileInput.addEventListener('change', () => {
+  if (fileInput.files[0]) handleFile(fileInput.files[0]);
+});
+analyzeAgainBtn.addEventListener('click', resetUI);
+
+// ── File handler ───────────────────────────────────────────────────────────
+function handleFile(file) {
+  resetUI();
+  showProgress();
+  animateProgress();
+  uploadAndAnalyze(file);
+}
+
+function showProgress() {
+  progressWrap.classList.add('visible');
+  uploadZone.style.display = 'none';
+}
+
+let progressInterval = null;
+
+function animateProgress() {
+  let pct = 0;
+  const stages = [
+    { target: 15, label: 'Loading audio...', speed: 80 },
+    { target: 45, label: 'Extracting features...', speed: 60 },
+    { target: 75, label: 'Running CNN + BiLSTM...', speed: 40 },
+    { target: 92, label: 'Smoothing predictions...', speed: 100 },
+  ];
+  let stageIdx = 0;
+
+  progressInterval = setInterval(() => {
+    const stage = stages[Math.min(stageIdx, stages.length - 1)];
+    if (pct < stage.target) {
+      pct = Math.min(pct + 1, stage.target);
+      setProgress(pct, stage.label);
+    } else if (stageIdx < stages.length - 1) {
+      stageIdx++;
+    }
+  }, 80);
+}
+
+function setProgress(pct, label) {
+  progressFill.style.width = pct + '%';
+  progressPct.textContent  = pct + '%';
+  if (label) progressStatus.textContent = label;
+}
+
+function stopProgress(success) {
+  clearInterval(progressInterval);
+  if (success) {
+    setProgress(100, 'Done!');
+    setTimeout(() => progressWrap.classList.remove('visible'), 500);
+  }
+}
+
+// ── Upload & analyze ───────────────────────────────────────────────────────
+async function uploadAndAnalyze(file) {
+  const form = new FormData();
+  form.append('audio', file);
+
+  try {
+    const resp = await fetch('/analyze', { method: 'POST', body: form });
+    const data = await resp.json();
+
+    if (!resp.ok || data.error) {
+      throw new Error(data.error || 'Server error');
+    }
+
+    stopProgress(true);
+    renderResults(file, data);
+
+  } catch (err) {
+    stopProgress(false);
+    showError(err.message);
+  }
+}
+
+// ── Error ──────────────────────────────────────────────────────────────────
+function showError(msg) {
+  errorBox.textContent = 'Error: ' + msg;
+  errorBox.classList.add('visible');
+  uploadZone.style.display = '';
+}
+
+// ── Reset ─────────────────────────────────────────────────────────────────
+function resetUI() {
+  results.classList.remove('visible');
+  progressWrap.classList.remove('visible');
+  errorBox.classList.remove('visible');
+  uploadZone.style.display = '';
+  fileInput.value = '';
+  audioEl.pause();
+  if (audioObjectURL) { URL.revokeObjectURL(audioObjectURL); audioObjectURL = null; }
+  currentData = null;
+  progressFill.style.width = '0%';
+  progressPct.textContent = '0%';
+}
+
+// ── Render results ────────────────────────────────────────────────────────
+function renderResults(file, data) {
+  currentData = data;
+
+  // Song info bar
+  songName.textContent = file.name;
+  const segs = data.segments;
+  const dur  = data.duration;
+  songMeta.textContent = `${formatTime(dur)} · ${segs.length} segments · ${data.bpm} BPM · ${data.key}`;
+  segCountBadge.textContent = segs.length;
+
+  // Audio player
+  if (audioObjectURL) URL.revokeObjectURL(audioObjectURL);
+  audioObjectURL = URL.createObjectURL(file);
+  audioEl.src = audioObjectURL;
+  audioEl.load();
+
+  // Reset zoom to full view
+  zoom = 1; zoomOff = 0;
+  zoomLevelDisplay.textContent = '1×';
+  document.getElementById('zoomOut').disabled = true;
+  document.getElementById('zoomIn').disabled  = false;
+
+  // Panels
+  renderDjStats(data);
+  redrawTimeline();
+  renderMixPoints(data.mix_out, data.mix_in, dur);
+  renderSegmentList(segs);
+
+  results.classList.add('visible');
+}
+
+// ── DJ Stats ──────────────────────────────────────────────────────────────
+function renderDjStats(data) {
+  document.getElementById('statBpm').textContent      = data.bpm;
+  document.getElementById('statKey').textContent      = data.key;
+  document.getElementById('statKeyConf').textContent  = `${data.key_conf}% confidence · Camelot ${data.camelot}`;
+  document.getElementById('statCamelot').textContent  = data.camelot;
+  document.getElementById('statDuration').textContent = formatTime(data.duration);
+  document.getElementById('statSegCount').textContent = `${data.segments.length} sections`;
+}
+
+// ── Mix Points panel ──────────────────────────────────────────────────────
+function renderMixPoints(mixOut, mixIn, dur) {
+  function makeItem(pt, isOut) {
+    const div = document.createElement('div');
+    div.className = 'mix-item';
+    const color = isOut ? 'var(--breakdown)' : 'var(--buildup)';
+    div.innerHTML = `
+      <div class="mix-arrow" style="color:${color}">${isOut ? '↗' : '↘'}</div>
+      <div>
+        <div class="mix-time" style="color:${color}">${formatTime(pt.time)}</div>
+        <div class="mix-reason">${pt.reason}</div>
+      </div>`;
+    div.addEventListener('click', () => {
+      if (audioEl.src) { audioEl.currentTime = pt.time; audioEl.play(); }
+    });
+    return div;
+  }
+  const outCol = document.getElementById('mixOutCol');
+  const inCol  = document.getElementById('mixInCol');
+  outCol.innerHTML = '';
+  inCol.innerHTML  = '';
+  (mixOut.length ? mixOut : []).forEach(p => outCol.appendChild(makeItem(p, true)));
+  (mixIn.length  ? mixIn  : []).forEach(p => inCol.appendChild(makeItem(p, false)));
+  if (!mixOut.length) outCol.innerHTML = '<div style="padding:12px 20px;font-size:11px;color:var(--muted)">None detected</div>';
+  if (!mixIn.length)  inCol.innerHTML  = '<div style="padding:12px 20px;font-size:11px;color:var(--muted)">None detected</div>';
+}
+
+// ── Zoom helpers ──────────────────────────────────────────────────────────
+function getView(dur) {
+  const vs = zoomOff * dur;
+  const ve = vs + dur / zoom;
+  return { vs, ve };
+}
+
+function clampZoomOff() {
+  zoomOff = Math.max(0, Math.min(zoomOff, 1 - 1 / zoom));
+}
+
+function applyZoom(newZoom, centerFrac) {
+  if (!currentData) return;
+  const dur = currentData.duration;
+  const { vs, ve } = getView(dur);
+  const anchor = vs + (centerFrac ?? 0.5) * (ve - vs);
+  zoom = newZoom;
+  const newSpan = dur / zoom;
+  zoomOff = (anchor - (centerFrac ?? 0.5) * newSpan) / dur;
+  clampZoomOff();
+  zoomLevelDisplay.textContent = zoom === 1 ? '1×' : `${zoom}×`;
+  document.getElementById('zoomOut').disabled = (zoom === ZOOM_LEVELS[0]);
+  document.getElementById('zoomIn').disabled  = (zoom === ZOOM_LEVELS[ZOOM_LEVELS.length - 1]);
+  redrawTimeline();
+}
+
+function redrawTimeline() {
+  if (!currentData) return;
+  const { vs, ve } = getView(currentData.duration);
+  renderWaveform(currentData.energy, currentData.segments, currentData.duration, currentData.mix_out, currentData.mix_in, vs, ve);
+  renderLabelStrip(currentData.segments, currentData.duration, vs, ve);
+  renderTimeRuler(currentData.duration, vs, ve);
+  updatePlayhead();
+}
+
+function updatePlayhead() {
+  if (!currentData) return;
+  const t = audioEl.currentTime;
+  const { vs, ve } = getView(currentData.duration);
+  if (t < vs || t > ve) {
+    playhead.style.display = 'none';
+  } else {
+    playhead.style.left    = ((t - vs) / (ve - vs) * 100) + '%';
+    playhead.style.display = 'block';
+  }
+  timeDisplay.textContent = `${formatTime(t)} / ${formatTime(currentData.duration)}`;
+}
+
+// ── Waveform ──────────────────────────────────────────────────────────────
+function renderWaveform(energy, segments, dur, mixOut, mixIn, vs, ve) {
+  vs = vs ?? 0; ve = ve ?? dur;
+  const span = ve - vs;
+
+  const dpr  = window.devicePixelRatio || 1;
+  const el   = waveformCanvas;
+  const rect = el.parentElement.getBoundingClientRect();
+  const W    = rect.width || 800;
+  const H    = 140;
+
+  el.width  = W * dpr;
+  el.height = H * dpr;
+  el.style.width  = W + 'px';
+  el.style.height = H + 'px';
+
+  const ctx = el.getContext('2d');
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, W, H);
+
+  // Draw energy bars (only bars inside the view window)
+  for (let i = 0; i < energy.length; i++) {
+    const t = (i / energy.length) * dur;
+    if (t < vs || t > ve) continue;
+    const lbl  = labelAtTime(segments, t);
+    const col  = COLORS[lbl] || COLORS.calm;
+    const barH = Math.max(2, energy[i] * (H * 0.8));
+    const x    = (t - vs) / span * W;
+    ctx.fillStyle = col + '55';
+    ctx.fillRect(x, (H - barH) / 2, Math.max(1, W / energy.length / span * dur - 0.5), barH);
+  }
+
+  // Segment overlays
+  segmentOverlay.innerHTML = '';
+  for (const seg of segments) {
+    const segVs = Math.max(seg.start, vs);
+    const segVe = Math.min(seg.end,   ve);
+    if (segVs >= segVe) continue;
+    const left  = (segVs - vs) / span * 100;
+    const width = (segVe - segVs) / span * 100;
+    const div   = document.createElement('div');
+    div.className = 'seg-block';
+    div.style.left       = left + '%';
+    div.style.width      = width + '%';
+    div.style.background = COLORS[seg.label] || '#fff';
+    div.title = `${seg.label} · ${formatTime(seg.start)} – ${formatTime(seg.end)} · ${seg.energy}% energy`;
+    segmentOverlay.appendChild(div);
+  }
+
+  // Mix markers
+  function addMarker(t, color, label) {
+    if (t < vs || t > ve) return;
+    const m = document.createElement('div');
+    m.className = 'mix-marker';
+    m.style.left       = ((t - vs) / span * 100) + '%';
+    m.style.background = color;
+    m.style.color      = color;
+    m.setAttribute('data-label', label);
+    segmentOverlay.appendChild(m);
+  }
+  if (mixOut) mixOut.forEach(p => addMarker(p.time, 'var(--breakdown)', '↗ OUT'));
+  if (mixIn)  mixIn.forEach(p  => addMarker(p.time, 'var(--buildup)',   '↘ IN'));
+}
+
+function labelAtTime(segments, t) {
+  for (const seg of segments) {
+    if (t >= seg.start && t < seg.end) return seg.label;
+  }
+  return segments[segments.length - 1]?.label || 'calm';
+}
+
+// ── Label strip ───────────────────────────────────────────────────────────
+function renderLabelStrip(segments, dur, vs, ve) {
+  vs = vs ?? 0; ve = ve ?? dur;
+  const span = ve - vs;
+
+  const el  = document.getElementById('labelCanvas');
+  const dpr = window.devicePixelRatio || 1;
+  const W   = labelStrip.getBoundingClientRect().width || 800;
+  const H   = 24;
+
+  el.width  = W * dpr;
+  el.height = H * dpr;
+  el.style.width  = W + 'px';
+  el.style.height = H + 'px';
+
+  const ctx = el.getContext('2d');
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, W, H);
+
+  const MIN_LABEL_PX = 44;
+
+  for (const seg of segments) {
+    const segVs = Math.max(seg.start, vs);
+    const segVe = Math.min(seg.end,   ve);
+    if (segVs >= segVe) continue;
+    const x = (segVs - vs) / span * W;
+    const w = (segVe - segVs) / span * W;
+    const color = COLORS[seg.label] || '#888';
+
+    ctx.fillStyle = color + '33';
+    ctx.fillRect(x, 0, w, H);
+    ctx.fillStyle = color + '55';
+    ctx.fillRect(x + w - 1, 0, 1, H);
+
+    if (w >= MIN_LABEL_PX) {
+      ctx.fillStyle = color;
+      ctx.font = `500 9px "DM Mono", monospace`;
+      ctx.textBaseline = 'middle';
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x + 5, 0, w - 10, H);
+      ctx.clip();
+      ctx.fillText(seg.label.toUpperCase(), x + 6, H / 2);
+      ctx.restore();
+    }
+  }
+}
+
+// ── Time ruler ────────────────────────────────────────────────────────────
+function renderTimeRuler(dur, vs, ve) {
+  vs = vs ?? 0; ve = ve ?? dur;
+  const span = ve - vs;
+  timeRuler.innerHTML = '';
+
+  // Pick a sensible step for the visible window
+  const step = span <= 15 ? 2 : span <= 30 ? 5 : span <= 60 ? 10 : span <= 120 ? 20 : span <= 300 ? 30 : 60;
+
+  // First mark at next multiple of step >= vs
+  const first = Math.ceil(vs / step) * step;
+  for (let t = first; t <= ve + 0.01; t += step) {
+    const div = document.createElement('div');
+    div.className = 'time-mark';
+    div.style.left = ((t - vs) / span * 100) + '%';
+    div.textContent = formatTime(t);
+    timeRuler.appendChild(div);
+  }
+}
+
+// ── Segment list ─────────────────────────────────────────────────────────
+function renderSegmentList(segments) {
+  segmentList.innerHTML = '';
+  for (const seg of segments) {
+    const segDur = seg.end - seg.start;
+    const color  = COLORS[seg.label] || '#888';
+    const row    = document.createElement('div');
+    row.className = 'segment-row';
+    row.style.cursor = 'pointer';
+    row.innerHTML = `
+      <div><div class="seg-dot" style="background:${color}"></div></div>
+      <div class="seg-timestamps">${formatTime(seg.start)} → ${formatTime(seg.end)}</div>
+      <div class="seg-label" style="color:${color}">${seg.label}</div>
+      <div class="seg-energy-wrap">
+        <div class="seg-energy-bar" style="width:${seg.energy ?? 0}px;max-width:80px;background:${color}"></div>
+        <div class="seg-energy-pct">${seg.energy ?? '—'}%</div>
+      </div>
+      <div class="seg-duration">${segDur.toFixed(1)}s</div>
+    `;
+    row.addEventListener('click', () => {
+      if (audioEl.src) { audioEl.currentTime = seg.start; audioEl.play(); }
+    });
+    segmentList.appendChild(row);
+  }
+}
+
+// ── Audio player ──────────────────────────────────────────────────────────
+playBtn.addEventListener('click', () => {
+  if (audioEl.paused) audioEl.play();
+  else audioEl.pause();
+});
+
+audioEl.addEventListener('play', () => {
+  playIcon.setAttribute('d', '');
+  playIcon.innerHTML = '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>';
+  playhead.style.display = 'block';
+});
+
+audioEl.addEventListener('pause', () => {
+  playIcon.innerHTML = '<polygon points="5,3 19,12 5,21"/>';
+  playhead.style.display = 'none';
+});
+
+audioEl.addEventListener('ended', () => {
+  playIcon.innerHTML = '<polygon points="5,3 19,12 5,21"/>';
+  playhead.style.display = 'none';
+});
+
+audioEl.addEventListener('timeupdate', () => {
+  if (!currentData) return;
+  updatePlayhead();
+  // Auto-pan: if playhead exits the view while playing, shift the window
+  if (!audioEl.paused && zoom > 1) {
+    const t = audioEl.currentTime;
+    const { vs, ve } = getView(currentData.duration);
+    if (t > ve - (ve - vs) * 0.05) {
+      zoomOff = Math.min(1 - 1 / zoom, t / currentData.duration - 0.02);
+      redrawTimeline();
+    }
+  }
+});
+
+// Click on waveform to seek (zoom-aware, but not when drag-panning)
+waveformContainer.addEventListener('click', e => {
+  if (isDragging || !currentData || !audioEl.src) return;
+  const rect = waveformContainer.getBoundingClientRect();
+  const pct  = (e.clientX - rect.left) / rect.width;
+  const { vs, ve } = getView(currentData.duration);
+  audioEl.currentTime = vs + pct * (ve - vs);
+});
+
+// ── Drag to pan (only when zoomed) ────────────────────────────────────────
+waveformContainer.addEventListener('mousedown', e => {
+  if (zoom <= 1 || !currentData) return;
+  isDragging    = true;
+  dragStartX    = e.clientX;
+  dragStartOff  = zoomOff;
+  waveformContainer.style.cursor = 'grabbing';
+  e.preventDefault();
+});
+
+window.addEventListener('mousemove', e => {
+  if (!isDragging || !currentData) return;
+  const rect   = waveformContainer.getBoundingClientRect();
+  const dxFrac = (e.clientX - dragStartX) / rect.width;
+  zoomOff = dragStartOff - dxFrac / zoom;
+  clampZoomOff();
+  redrawTimeline();
+});
+
+window.addEventListener('mouseup', () => {
+  if (!isDragging) return;
+  isDragging = false;
+  waveformContainer.style.cursor = zoom > 1 ? 'grab' : 'pointer';
+});
+
+// ── Scroll-wheel zoom (centered on cursor) ────────────────────────────────
+waveformContainer.addEventListener('wheel', e => {
+  e.preventDefault();
+  if (!currentData) return;
+  const rect = waveformContainer.getBoundingClientRect();
+  const cf   = (e.clientX - rect.left) / rect.width;
+  const idx  = ZOOM_LEVELS.indexOf(zoom);
+  if (e.deltaY < 0 && idx < ZOOM_LEVELS.length - 1) applyZoom(ZOOM_LEVELS[idx + 1], cf);
+  else if (e.deltaY > 0 && idx > 0)                  applyZoom(ZOOM_LEVELS[idx - 1], cf);
+}, { passive: false });
+
+// ── Zoom buttons ──────────────────────────────────────────────────────────
+document.getElementById('zoomIn').addEventListener('click', () => {
+  const idx = ZOOM_LEVELS.indexOf(zoom);
+  if (idx < ZOOM_LEVELS.length - 1) applyZoom(ZOOM_LEVELS[idx + 1], 0.5);
+});
+document.getElementById('zoomOut').addEventListener('click', () => {
+  const idx = ZOOM_LEVELS.indexOf(zoom);
+  if (idx > 0) applyZoom(ZOOM_LEVELS[idx - 1], 0.5);
+});
+document.getElementById('zoomFit').addEventListener('click', () => {
+  zoom = 1; zoomOff = 0;
+  zoomLevelDisplay.textContent = '1×';
+  document.getElementById('zoomOut').disabled = true;
+  document.getElementById('zoomIn').disabled  = false;
+  redrawTimeline();
+});
+
+// ── Timeline cursor (full-height line + time label) ───────────────────────
+timelineBody.addEventListener('mousemove', e => {
+  if (!currentData) return;
+  const rect = timelineBody.getBoundingClientRect();
+  const pct  = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+  const { vs, ve } = getView(currentData.duration);
+  const t = vs + pct * (ve - vs);
+
+  timelineCursor.style.left    = (pct * 100) + '%';
+  timelineCursor.style.display = 'block';
+  cursorTimeLabel.textContent  = formatTimePrecise(t);
+});
+
+timelineBody.addEventListener('mouseleave', () => {
+  timelineCursor.style.display = 'none';
+});
+
+// ── Hover tooltip on waveform (segment info) ──────────────────────────────
+const waveTooltip = document.getElementById('waveTooltip');
+const ttLabel     = document.getElementById('ttLabel');
+const ttTime      = document.getElementById('ttTime');
+
+waveformContainer.addEventListener('mousemove', e => {
+  if (!currentData) return;
+  const rect = waveformContainer.getBoundingClientRect();
+  const pct  = (e.clientX - rect.left) / rect.width;
+  const { vs, ve } = getView(currentData.duration);
+  const t   = vs + pct * (ve - vs);
+  const seg = currentData.segments.find(s => t >= s.start && t < s.end)
+           || currentData.segments[currentData.segments.length - 1];
+
+  ttLabel.textContent = seg.label;
+  ttLabel.style.color = COLORS[seg.label] || '#fff';
+  ttTime.textContent  = `${formatTime(seg.start)} – ${formatTime(seg.end)}  (${(seg.end - seg.start).toFixed(1)}s)`;
+
+  const TW = waveTooltip.offsetWidth || 160;
+  let tx = e.clientX - TW / 2;
+  tx = Math.max(8, Math.min(tx, window.innerWidth - TW - 8));
+  waveTooltip.style.left    = tx + 'px';
+  waveTooltip.style.top     = (e.clientY - 62) + 'px';
+  waveTooltip.style.display = 'block';
+});
+
+waveformContainer.addEventListener('mouseleave', () => {
+  waveTooltip.style.display = 'none';
+});
+
+// ── Helpers ───────────────────────────────────────────────────────────────
+function formatTime(secs) {
+  const s   = Math.floor(Math.max(0, secs));
+  const m   = Math.floor(s / 60);
+  return `${m}:${String(s % 60).padStart(2, '0')}`;
+}
+
+function formatTimePrecise(secs) {
+  secs = Math.max(0, secs);
+  const s    = Math.floor(secs);
+  const m    = Math.floor(s / 60);
+  const frac = Math.floor((secs - s) * 10);
+  return `${m}:${String(s % 60).padStart(2, '0')}.${frac}`;
+}
+
+// Redraw on window resize
+window.addEventListener('resize', () => {
+  if (currentData) redrawTimeline();
+});
+</script>
+</body>
+</html>
